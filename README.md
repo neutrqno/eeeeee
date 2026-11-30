@@ -1,11 +1,75 @@
-<div align="center">
+# VAULT
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Adaptive Image Steganography and Secure Data Hiding.
 
-  <h1>Built with AI Studio</h2>
+VAULT is a modular system for hiding encrypted payloads inside images using adaptive steganography techniques, paired with a web interface for encoding, decoding, and inspecting steganographic outputs.
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## Technology Stack
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+- **Backend**: Python, FastAPI
+- **Frontend**: React, Vite, TypeScript
+- **Python Tooling**: Standard `venv` + `pip`
 
-</div>
+## Project Structure
+
+```text
+VAULT/
+├── docs/                  # Architecture and development documentation
+├── backend/               # Independent Python + FastAPI backend
+│   ├── vault/             # Application package (API, services, core modules)
+│   └── tests/             # Unit and integration tests
+└── frontend/              # Independent React + Vite + TypeScript frontend
+```
+
+## Setup Instructions
+
+### Prerequisites
+
+- Python 3.11+
+- Node.js 20+ and npm
+
+### Backend Setup
+
+```bash
+cd backend
+python -m venv .venv
+```
+
+Activate the virtual environment:
+
+- **Windows (PowerShell)**:
+  ```powershell
+  .venv\Scripts\Activate.ps1
+  ```
+- **macOS / Linux**:
+  ```bash
+  source .venv/bin/activate
+  ```
+
+Install dependencies and run the development server:
+
+```bash
+pip install -e ".[dev]"
+cp .env.example .env
+uvicorn vault.main:app --reload
+```
+
+Run backend tests:
+
+```bash
+pytest
+```
+
+### Frontend Setup
+
+```bash
+cd frontend
+npm install
+cp .env.example .env
+npm run dev
+```
+
+## Documentation
+
+- [Architecture Overview](docs/architecture.md)
+- [Development Guide](docs/development.md)
