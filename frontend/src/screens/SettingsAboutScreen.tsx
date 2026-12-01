@@ -1,20 +1,42 @@
 import { useState } from "react";
 import { fetchDiagnostics, type DiagnosticsResult } from "../api/client";
+import {
+  DEFAULT_BACKGROUND_SETTINGS,
+  type BackgroundSettings,
+} from "../components/GlyphTideCanvas";
 import { formatBytes } from "../components/ImageDropzone";
 
 interface SettingsAboutScreenProps {
   diagnostics: DiagnosticsResult | null;
   lastRoundTripMs: number | null;
   onDiagnosticsUpdated: (diag: DiagnosticsResult, roundTripMs: number) => void;
+  backgroundSettings: BackgroundSettings;
+  onChangeBackgroundSettings: (next: BackgroundSettings) => void;
 }
 
 export function SettingsAboutScreen({
   diagnostics,
   lastRoundTripMs,
   onDiagnosticsUpdated,
+  backgroundSettings,
+  onChangeBackgroundSettings,
 }: SettingsAboutScreenProps) {
   const [running, setRunning] = useState(false);
   const [diagError, setDiagError] = useState<string | null>(null);
+
+  const handleColorHexChange = (
+    field: "color" | "background",
+    raw: string
+  ) => {
+    const cleaned = raw.startsWith("#") ? raw : `#${raw}`;
+    onChangeBackgroundSettings({
+      ...backgroundSettings,
+      [field]: cleaned.toUpperCase(),
+    });
+  };
+
+  const normalizeHexForPicker = (val: string, fallback: string) =>
+    /^#[0-9A-Fa-f]{6}$/.test(val) ? val : fallback;
 
   const handleRunDiagnostics = async () => {
     setRunning(true);
@@ -67,6 +89,142 @@ export function SettingsAboutScreen({
           {diagError}
         </div>
       )}
+
+      {/* Background Customize Bar */}
+      <section className="border border-white/10 bg-[#0f1013]/82 p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+          <div>
+            <p className="eyebrow text-[#82828b]">Customize</p>
+            <h2 className="text-sm font-semibold text-[#ffffff] mt-0.5">
+              Background Glyph Tide
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => onChangeBackgroundSettings(DEFAULT_BACKGROUND_SETTINGS)}
+            className="px-3 py-1.5 bg-[#161618] border border-white/10 text-xs font-mono text-[#ececee] hover:bg-white/5 transition-colors cursor-pointer"
+          >
+            Reset Defaults
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-end">
+          {/* COLOR */}
+          <div className="space-y-2">
+            <label htmlFor="bg-glyph-color" className="eyebrow text-[#82828b] block">
+              Color
+            </label>
+            <div className="flex items-center gap-2.5">
+              <input
+                id="bg-glyph-color"
+                type="color"
+                value={normalizeHexForPicker(
+                  backgroundSettings.color,
+                  DEFAULT_BACKGROUND_SETTINGS.color
+                )}
+                onChange={(e) =>
+                  handleColorHexChange("color", e.target.value)
+                }
+                aria-label="Glyph color picker"
+                className="w-9 h-7 p-0.5 border border-white/15 bg-[#161618] cursor-pointer shrink-0"
+              />
+              <input
+                type="text"
+                value={backgroundSettings.color}
+                onChange={(e) =>
+                  handleColorHexChange("color", e.target.value)
+                }
+                maxLength={7}
+                spellCheck={false}
+                aria-label="Glyph hex color"
+                className="w-full px-2.5 py-1.5 bg-[#161618] border border-white/10 text-xs font-mono uppercase text-[#ececee]"
+              />
+            </div>
+          </div>
+
+          {/* BACKGROUND */}
+          <div className="space-y-2">
+            <label htmlFor="bg-canvas-color" className="eyebrow text-[#82828b] block">
+              Background
+            </label>
+            <div className="flex items-center gap-2.5">
+              <input
+                id="bg-canvas-color"
+                type="color"
+                value={normalizeHexForPicker(
+                  backgroundSettings.background,
+                  DEFAULT_BACKGROUND_SETTINGS.background
+                )}
+                onChange={(e) =>
+                  handleColorHexChange("background", e.target.value)
+                }
+                aria-label="Background color picker"
+                className="w-9 h-7 p-0.5 border border-white/15 bg-[#161618] cursor-pointer shrink-0"
+              />
+              <input
+                type="text"
+                value={backgroundSettings.background}
+                onChange={(e) =>
+                  handleColorHexChange("background", e.target.value)
+                }
+                maxLength={7}
+                spellCheck={false}
+                aria-label="Background hex color"
+                className="w-full px-2.5 py-1.5 bg-[#161618] border border-white/10 text-xs font-mono uppercase text-[#ececee]"
+              />
+            </div>
+          </div>
+
+          {/* SPEED */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="bg-speed-slider" className="eyebrow text-[#82828b]">
+                Speed
+              </label>
+              <span className="text-xs font-mono font-semibold text-[#ceff00] tabular-nums">
+                {backgroundSettings.speed.toFixed(1)}
+              </span>
+            </div>
+            <div className="h-[30px] flex items-center">
+              <input
+                id="bg-speed-slider"
+                type="range"
+                min={0}
+                max={3}
+                step={0.1}
+                value={backgroundSettings.speed}
+                onChange={(e) =>
+                  onChangeBackgroundSettings({
+                    ...backgroundSettings,
+                    speed: Number(e.target.value),
+                  })
+                }
+                className="w-full accent-[#ceff00] cursor-pointer"
+              />
+            </div>
+          </div>
+
+          {/* CHARACTERS */}
+          <div className="space-y-2">
+            <label htmlFor="bg-characters-input" className="eyebrow text-[#82828b] block">
+              Characters
+            </label>
+            <input
+              id="bg-characters-input"
+              type="text"
+              value={backgroundSettings.characters}
+              onChange={(e) =>
+                onChangeBackgroundSettings({
+                  ...backgroundSettings,
+                  characters: e.target.value,
+                })
+              }
+              spellCheck={false}
+              className="w-full px-3 py-1.5 bg-[#161618] border border-white/10 text-xs font-mono text-[#ececee]"
+            />
+          </div>
+        </div>
+      </section>
 
       {/* 2x2 Architecture & Specification Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

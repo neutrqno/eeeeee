@@ -13,7 +13,11 @@ import {
   type RegionBox,
   type StegoMode,
 } from "./api/client";
-import { GlyphTideCanvas } from "./components/GlyphTideCanvas";
+import {
+  DEFAULT_BACKGROUND_SETTINGS,
+  GlyphTideCanvas,
+  type BackgroundSettings,
+} from "./components/GlyphTideCanvas";
 import { createSampleCoverFile } from "./components/ImageDropzone";
 import { DashboardScreen, type ScreenId } from "./screens/DashboardScreen";
 import { HideSecretScreen } from "./screens/HideSecretScreen";
@@ -37,6 +41,37 @@ const NAV_ITEMS: Array<{ id: ScreenId; label: string; icon: string }> = [
   { id: "reveal-secret", label: "Reveal Secret", icon: "lock_open" },
   { id: "settings-about", label: "Settings / About", icon: "tune" },
 ];
+
+const BG_SETTINGS_STORAGE_KEY = "vault-bg-settings-v2";
+
+function loadInitialBackgroundSettings(): BackgroundSettings {
+  if (typeof window === "undefined") return DEFAULT_BACKGROUND_SETTINGS;
+  try {
+    const raw = window.localStorage.getItem(BG_SETTINGS_STORAGE_KEY);
+    if (!raw) return DEFAULT_BACKGROUND_SETTINGS;
+    const parsed = JSON.parse(raw) as Partial<BackgroundSettings>;
+    return {
+      color:
+        typeof parsed.color === "string" && parsed.color.trim()
+          ? parsed.color
+          : DEFAULT_BACKGROUND_SETTINGS.color,
+      background:
+        typeof parsed.background === "string" && parsed.background.trim()
+          ? parsed.background
+          : DEFAULT_BACKGROUND_SETTINGS.background,
+      speed:
+        typeof parsed.speed === "number" && Number.isFinite(parsed.speed)
+          ? Math.max(0, Math.min(3, parsed.speed))
+          : DEFAULT_BACKGROUND_SETTINGS.speed,
+      characters:
+        typeof parsed.characters === "string"
+          ? parsed.characters
+          : DEFAULT_BACKGROUND_SETTINGS.characters,
+    };
+  } catch {
+    return DEFAULT_BACKGROUND_SETTINGS;
+  }
+}
 
 async function dataUrlToPngFile(dataUrl: string, filename: string): Promise<File> {
   const res = await fetch(dataUrl);
@@ -76,6 +111,21 @@ export function App() {
   const [revealSeedFile, setRevealSeedFile] = useState<File | null>(null);
   const [revealSeedPassword, setRevealSeedPassword] = useState("");
   const [revealSeedBox, setRevealSeedBox] = useState<RegionBox | null>(null);
+
+  const [backgroundSettings, setBackgroundSettings] = useState<BackgroundSettings>(
+    loadInitialBackgroundSettings
+  );
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        BG_SETTINGS_STORAGE_KEY,
+        JSON.stringify(backgroundSettings)
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [backgroundSettings]);
 
   const refreshOperations = useCallback(async () => {
     try {
@@ -186,7 +236,7 @@ export function App() {
 
   return (
     <div className="relative min-h-screen bg-[#0f1013] text-[#ececee]">
-      <GlyphTideCanvas />
+      <GlyphTideCanvas settings={backgroundSettings} />
 
       <div className="relative z-10 min-h-screen flex flex-col lg:flex-row">
         {/* Persistent Developer-Noir Sidebar */}
@@ -398,6 +448,8 @@ export function App() {
                 setDiagRoundTripMs(rtt);
                 setApiHealth("ok");
               }}
+              backgroundSettings={backgroundSettings}
+              onChangeBackgroundSettings={setBackgroundSettings}
             />
           )}
         </main>

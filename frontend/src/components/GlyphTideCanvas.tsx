@@ -1,12 +1,39 @@
 import { useEffect, useRef } from "react";
 
-const CHARACTERS = " .:-+*=%@#";
+export interface BackgroundSettings {
+  color: string;
+  background: string;
+  speed: number;
+  characters: string;
+}
+
+export const DEFAULT_BACKGROUND_SETTINGS: BackgroundSettings = {
+  color: "#B8BDC6",
+  background: "#17142E",
+  speed: 1.0,
+  characters: " .:-+*=%@#",
+};
+
 const GRID_STEP = 14;
 const GRID_START = 7;
 const FROZEN_ELAPSED_SECONDS = 2.5;
 
-export function GlyphTideCanvas() {
+interface GlyphTideCanvasProps {
+  settings?: BackgroundSettings;
+}
+
+export function GlyphTideCanvas({
+  settings = DEFAULT_BACKGROUND_SETTINGS,
+}: GlyphTideCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const settingsRef = useRef<BackgroundSettings>(settings);
+  const drawCurrentRef = useRef<(() => void) | null>(null);
+
+  settingsRef.current = settings;
+
+  useEffect(() => {
+    drawCurrentRef.current?.();
+  }, [settings.color, settings.background, settings.speed, settings.characters]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -27,17 +54,21 @@ export function GlyphTideCanvas() {
     const drawFrame = (seconds: number) => {
       if (width <= 0 || height <= 0) return;
 
+      const { color, background, characters } = settingsRef.current;
+
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.globalAlpha = 1;
-      ctx.fillStyle = "#0f1013";
+      ctx.fillStyle = background || DEFAULT_BACKGROUND_SETTINGS.background;
       ctx.fillRect(0, 0, width, height);
+
+      if (!characters || characters.length === 0) return;
 
       ctx.font = '12px "Geist Mono", "SFMono-Regular", Menlo, monospace';
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = "#b8bdc6";
+      ctx.fillStyle = color || DEFAULT_BACKGROUND_SETTINGS.color;
 
-      const s = seconds * 1.0;
+      const s = seconds;
 
       for (let y = GRID_START; y < height; y += GRID_STEP) {
         const yWarp = Math.sin(y * 0.045 + s * 0.6) * 2;
@@ -47,15 +78,23 @@ export function GlyphTideCanvas() {
           const v = w1 * 0.65 + w2 * 0.35;
 
           const idx = Math.min(
-            CHARACTERS.length - 1,
-            Math.floor(v * CHARACTERS.length)
+            characters.length - 1,
+            Math.floor(v * characters.length)
           );
-          const ch = CHARACTERS[idx];
+          const ch = characters[idx];
           if (ch === " ") continue;
 
           ctx.globalAlpha = 0.2 + 0.8 * v;
           ctx.fillText(ch, x, y);
         }
+      }
+    };
+
+    drawCurrentRef.current = () => {
+      if (prefersReducedMotion) {
+        drawFrame(FROZEN_ELAPSED_SECONDS * settingsRef.current.speed);
+      } else {
+        drawFrame(elapsedSeconds);
       }
     };
 
@@ -67,16 +106,12 @@ export function GlyphTideCanvas() {
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
 
-      if (prefersReducedMotion) {
-        drawFrame(FROZEN_ELAPSED_SECONDS);
-      } else {
-        drawFrame(elapsedSeconds);
-      }
+      drawCurrentRef.current?.();
     };
 
     const tick = (timestamp: number) => {
       if (prefersReducedMotion) {
-        drawFrame(FROZEN_ELAPSED_SECONDS);
+        drawFrame(FROZEN_ELAPSED_SECONDS * settingsRef.current.speed);
         rafId = null;
         return;
       }
@@ -89,7 +124,7 @@ export function GlyphTideCanvas() {
 
       if (lastTimestamp !== null) {
         const delta = Math.min(0.1, (timestamp - lastTimestamp) / 1000);
-        elapsedSeconds += delta;
+        elapsedSeconds += delta * settingsRef.current.speed;
       }
       lastTimestamp = timestamp;
 
@@ -99,7 +134,7 @@ export function GlyphTideCanvas() {
 
     const startLoop = () => {
       if (prefersReducedMotion) {
-        drawFrame(FROZEN_ELAPSED_SECONDS);
+        drawFrame(FROZEN_ELAPSED_SECONDS * settingsRef.current.speed);
         return;
       }
       if (!document.hidden && rafId === null) {
@@ -142,6 +177,7 @@ export function GlyphTideCanvas() {
     startLoop();
 
     return () => {
+      drawCurrentRef.current = null;
       stopLoop();
       resizeObserver.disconnect();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
